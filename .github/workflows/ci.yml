@@ -1,0 +1,18 @@
+name: Host build and spectrum
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        configuration: [Debug, Release]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build complete WPF application and verify spectrum workflow
+        shell: pwsh
+        run: ./scripts/verify.ps1 -Configuration ${{ matrix.configuration }}

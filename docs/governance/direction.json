@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "baseline_commit": "7a600257b3c7447abd717d97b457ffac6c6b75cd",
+  "scanned_at": "2026-12-10",
+  "coverage": ["GitHub history, issues, PRs and CI", "WPF build and NuGet configuration", "DUT capture and FFT calculation", "offline verification availability"],
+  "findings": [{
+    "finding": "The app has no CI, requires an unavailable legacy targeting pack, and displays an arbitrarily padded FFT magnitude without a defined frequency or amplitude scale.",
+    "source_event_date": "2026-12-10",
+    "citations": ["UserControlPlotDUT.xaml.cs", "mems-fx3lp.csproj", "packages.config", "docs/spectrum.md"],
+    "confidence": "high",
+    "relevance": "Users need a trustworthy way to interpret captured accelerometer values before further sensor features.",
+    "direction_alignment": "Makes the existing analysis path reproducible and usable with real offline captures.",
+    "opportunity_or_risk": "Unmeasured acquisition timing cannot justify a Hz axis or calibrated acceleration claim.",
+    "engineering_cost": "One shared production calculation, offline CSV adapter, numerical and process regressions, full WPF build CI.",
+    "disposition": "implement",
+    "roadmap_delta": "Prioritize verified amplitude analysis and build recovery before calibration or new device support.",
+    "verification_needed": "Independent DFT oracle, DC/Nyquist and odd lengths, bounded invalid inputs, actual CLI I/O and both complete WPF configurations."
+  }],
+  "overall_recommendation": "Deliver the corrected capture spectrum with reproducible host verification and explicit timing limitations.",
+  "evidence_gaps": ["No physical USB/accelerometer qualification or measured uniform sample timing."]
+}

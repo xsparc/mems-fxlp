@@ -24,8 +24,7 @@ using OxyPlot;
 using OxyPlot.Axes;
 using OxyPlot.Series;
 using System.Timers;
-using MathNet.Numerics.IntegralTransforms;
-using MathNet.Numerics;
+using mems_fx3lp.Analysis;
 
 namespace mems_fx3lp
 {
@@ -115,7 +114,9 @@ namespace mems_fx3lp
             plot.Axes.Add(new OxyPlot.Axes.LinearAxis() { Position = AxisPosition.Left, Minimum = -500, Maximum = 500, Key = "Vertical" });
             AccelPlotModel = plot;
 
-            fFTPlot = new PlotModel { Title = "FFT", Subtitle = "Real FFT" };
+            fFTPlot = new PlotModel { Title = "Amplitude spectrum", Subtitle = "Rectangular window; sample timing is not measured" };
+            fFTPlot.Axes.Add(new LinearAxis { Position = AxisPosition.Bottom, Title = "Cycles / sample", Minimum = 0, Maximum = 0.5 });
+            fFTPlot.Axes.Add(new LinearAxis { Position = AxisPosition.Left, Title = "Amplitude (raw counts)", Minimum = 0 });
             s4 = new LineSeries();
             s4.Title = "Forward FFT";
             s4.Color = OxyColors.Orange;
@@ -192,8 +193,19 @@ namespace mems_fx3lp
 
         private void FFTBtnClick(object sender, RoutedEventArgs e)
         {
-            var axisSelected = (AccelerometerAxis)AxisComboBox.SelectedItem;
-            FFTDisplay(axisSelected);
+            if (!(AxisComboBox.SelectedItem is AccelerometerAxis))
+            {
+                MessageBox.Show("Select an accelerometer axis first.", "Amplitude spectrum");
+                return;
+            }
+            try
+            {
+                FFTDisplay((AccelerometerAxis)AxisComboBox.SelectedItem);
+            }
+            catch (ArgumentException error)
+            {
+                MessageBox.Show(error.Message, "Amplitude spectrum");
+            }
         }
 
         private void MeasurementBtnClick(object sender, RoutedEventArgs e)
@@ -317,105 +329,19 @@ namespace mems_fx3lp
 
         private void FFTDisplay(AccelerometerAxis axis)
         {
-            // Clear points
-            s4.Points.Clear();
-
-            List<DataPoint> pointsList;
-            List<DataPoint> pointsList2; //Additional for Imaginary , Added by JP
+            List<DataPoint> points;
             switch (axis)
             {
-                case AccelerometerAxis.X_Axis:
-                    pointsList = s1.Points;
-                    pointsList2 = s1.Points; //Additional for Imaginary , Added by JP
-                    break;
-                case AccelerometerAxis.Y_Axis:
-                    pointsList = s2.Points;
-                    pointsList2 = s2.Points;//Additional for Imaginary , Added by JP
-                    break;
-                case AccelerometerAxis.Z_Axis:
-                    pointsList = s3.Points;
-                    pointsList2 = s3.Points;//Additional for Imaginary , Added by JP
-                    break;
-                default:
-                    // This should not happen
-                    pointsList = null;
-                    pointsList2 = null;
-                    break;
+                case AccelerometerAxis.X_Axis: points = s1.Points; break;
+                case AccelerometerAxis.Y_Axis: points = s2.Points; break;
+                case AccelerometerAxis.Z_Axis: points = s3.Points; break;
+                default: throw new ArgumentOutOfRangeException("axis");
             }
-
-            //var pointsList = s1.Points;
-            var pointsRealList = new List<double>();
-            var pointsImagList = new List<double>(); //Additional for Imaginary , Added by JP
-            foreach (var dataPoint in pointsList)
-            {
-                pointsRealList.Add(dataPoint.Y);
-            }
-
-            foreach (var dataPoint in pointsList2) //Additional for Imaginary , Added by JP
-            {
-                pointsImagList.Add(dataPoint.Y * 0); // Multiply by 0, all imaginary values are 0. 
-            }
-
-            int numSamples = pointsRealList.Count;
-            int numSamples2 = pointsImagList.Count; //Additional for Imaginary , Added by JP
-
-            if (pointsRealList.Count.IsEven())
-            {
-                pointsRealList.Add(0);
-                pointsRealList.Add(0);
-            }
-            else
-            {
-                pointsRealList.Add(0);
-            }
-
-            if (pointsImagList.Count.IsEven()) //Additional for Imaginary , Added by JP
-            {
-                pointsImagList.Add(0);
-                pointsImagList.Add(0);
-            }
-            else
-            {
-                pointsImagList.Add(0);
-            }
-
-
-            var pointsRealArray = pointsRealList.ToArray();
-            var pointsImagArray = pointsImagList.ToArray(); //Additional for Imaginary , Added by JP
-
-            var FFT_Count = pointsRealArray.Count();
-
-
-            int ctr = 0; //Additional for Imaginary , Added by JP
-
-            Complex32[] For_FFTval = new Complex32[FFT_Count]; //Additional for Imaginary , Added by JP
-            foreach (var data_points in pointsRealArray) //Additional for Imaginary , Added by JP
-
-            {
-                For_FFTval[ctr] = new Complex32((float)pointsRealArray[ctr], (float)pointsImagArray[ctr]);
-                ctr = ctr + 1;
-            }
-
-            Fourier.Forward(For_FFTval); //Additional for Imaginary , Added by JP
-
-
-            ctr = 0;
-            double[] FFT_plot = new double[FFT_Count]; //Additional for Imaginary , Added by JP
-            foreach (var data_points in For_FFTval)
-
-            {
-                FFT_plot[ctr] = Complex32.Abs(For_FFTval[ctr]); //Additional for Imaginary , Added by JP
-                ctr = ctr + 1;
-            }
-
-            var x = 0;
-
-            foreach (var realPoint in FFT_plot)
-            {
-                var count = (double)s4.Points.Count;
-                s4.Points.Add(new DataPoint(count, realPoint));
-            }
-
+            var spectrum = AmplitudeSpectrum.Calculate(points.Select(point => point.Y).ToArray());
+            // Keep the previous plot if validation or calculation fails.
+            s4.Points.Clear();
+            foreach (var bin in spectrum)
+                s4.Points.Add(new DataPoint(bin.CyclesPerSample, bin.Amplitude));
             FFTPlotModel = fFTPlot;
             FFTPlotModel.InvalidatePlot(true);
         }
