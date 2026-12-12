@@ -266,17 +266,47 @@ namespace mems_fx3lp
             UpdatePlot();
         }
 
+        private static readonly object PlotGate = new object();
+
+        private void SavePlotClick(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                Analysis.CaptureCsv snapshot;
+                lock (PlotGate)
+                    snapshot = Analysis.CaptureCsv.Snapshot(s1.Points, s2.Points, s3.Points);
+
+                var dialog = new Microsoft.Win32.SaveFileDialog
+                {
+                    Title = "Save " + snapshot.Count + " XYZ samples to a new file",
+                    Filter = "CSV files (*.csv)|*.csv",
+                    DefaultExt = ".csv",
+                    OverwritePrompt = false
+                };
+                if (dialog.ShowDialog() == true)
+                    snapshot.SaveNew(dialog.FileName);
+            }
+            catch (ArgumentException error)
+            {
+                MessageBox.Show(error.Message, "Capture unavailable");
+            }
+            catch (Exception error) when (error is System.IO.IOException || error is UnauthorizedAccessException)
+            {
+                MessageBox.Show("Could not save all samples. Choose a new file name in a writable folder.",
+                    "Capture export");
+            }
+        }
+
         private static void UpdatePlot()
         {
-            int xAxisCount = s1.Points.Count;
-            int yAxisCount = s2.Points.Count;
-            int zAxisCount = s3.Points.Count;
-            
-            _evalBoard.GetXYZFIFO();
-
-            s1.Points.Add(new DataPoint(xAxisCount, _evalBoard.DataX_S32));
-            s2.Points.Add(new DataPoint(yAxisCount, _evalBoard.DataY_S32));
-            s3.Points.Add(new DataPoint(zAxisCount, _evalBoard.DataZ_S32));
+            lock (PlotGate)
+            {
+                _evalBoard.GetXYZFIFO();
+                int index = s1.Points.Count;
+                s1.Points.Add(new DataPoint(index, _evalBoard.DataX_S32));
+                s2.Points.Add(new DataPoint(index, _evalBoard.DataY_S32));
+                s3.Points.Add(new DataPoint(index, _evalBoard.DataZ_S32));
+            }
 
             AccelPlotModel = plot;
             AccelPlotModel.InvalidatePlot(true);
@@ -309,9 +339,12 @@ namespace mems_fx3lp
 
         private void ClearPlot()
         {
-            s1.Points.Clear();
-            s2.Points.Clear();
-            s3.Points.Clear();
+            lock (PlotGate)
+            {
+                s1.Points.Clear();
+                s2.Points.Clear();
+                s3.Points.Clear();
+            }
             s4.Points.Clear();
         }
 

@@ -39,6 +39,7 @@
         <Button x:Name="RegisterWrButton" Content="Update" Grid.Column="2" Margin="9.4,11.6,0,0" Grid.Row="1" Click="RegisterWriteBtnClick" FontWeight="Normal" Height="32" VerticalAlignment="Top" HorizontalAlignment="Left" Width="110" Grid.RowSpan="2"/>
         <Button x:Name="TimedPlotButton" Content="Plot" Margin="142.4,19,0,0" Click="TimedPlotBtnClick" Grid.Column="2" Height="32" FontWeight="Normal" VerticalAlignment="Top" HorizontalAlignment="Left" Width="94"/>
         <TextBox x:Name="PlotRefreshPeriodlTextBox" Grid.Column="2" HorizontalAlignment="Left" Margin="241.4,26,0,0" TextWrapping="Wrap" Width="143" Height="23" VerticalAlignment="Top"/>
+        <Button Content="Save XYZ" HorizontalAlignment="Left" Margin="540,17,-270,0" VerticalAlignment="Top" Width="136" Height="32" Grid.Column="2" Click="SavePlotClick" ToolTip="Save current plot samples as a new CSV file"/>
         <Button x:Name="ClearButton" Content="Clear" HorizontalAlignment="Left" Margin="701.4,17,-360.2,0" VerticalAlignment="Top" Width="90" FontWeight="Normal" Height="32" Grid.Column="2" Click="ClearBtnClick"/>
         <ComboBox x:Name="AxisComboBox" Grid.Column="2" HorizontalAlignment="Left" Margin="543.4,21,-232.2,0" VerticalAlignment="Top" Width="120" IsEditable="True" Text="Choose axis..."/>
         <Label Content="X" HorizontalAlignment="Left" Margin="46,251,0,0" VerticalAlignment="Top"/>
